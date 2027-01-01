@@ -37,9 +37,10 @@
 <ul>
 <li>Permit and deny decisions for the first packet of IPv4 connections, by address, port, protocol and interface or zone.</li>
 <li>Rules that name a virtual IP, for the traffic it translates.</li>
+<li>Rules that use a user group, schedule, domain name, country list or internet service are compared too. If such a condition and everything it names are written the same in both files, it is taken to mean the same on both firewalls. If one changed, the affected traffic is listed and the result is not shown as proven.</li>
 <li>Local-in, DoS, multicast, central SNAT, IPv6 and similar tables, entry by entry as written. A lost or changed entry is listed, and the result is then not shown as proven.</li>
 </ul>
-<p>It does not cover routing, inspection profiles or what address translation does to a connection. Rules that use user groups, schedules or domain names are listed as not proven.</p>
+<p>It does not cover routing, inspection profiles or what address translation does to a connection.</p>
 
 <h2>Check the result yourself</h2>
 <p>Each comparison can be saved as a proof file. A <a href="ruleparity_check.py">separate checker</a> re-checks every step of it with nothing but standard Python. The <a href="https://github.com/Damarnadh18814/ruleparity/blob/main/PROOF_FORMAT.md">format is documented</a>.</p>

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Independent checker for RuleParity proof files (format ruleparity/1).
+"""Independent checker for RuleParity proof files (formats ruleparity/1
+and ruleparity/2).
 
 It shares no code with the engine that made the proof and needs only the Python
 standard library. It re-reads both rule lists and replays the proof tree:
@@ -7,6 +8,8 @@ standard library. It re-reads both rule lists and replays the proof tree:
   * "D:V" cuts the current box at value V of dimension D. Values below V go to
     the next subtree, the rest to the one after. So the leaves cover every
     packet exactly once, whatever the engine did.
+  * "7:C" splits on condition C, for example "the schedule is active". The next
+    subtree is the case where it does not hold, the one after where it does.
   * "=" claims that both policies treat every packet in the box the same.
   * "!" claims that they treat every packet in the box differently.
 
@@ -49,7 +52,7 @@ def load_sets(raw, top, where):
     return tuple(out)
 
 
-def load_rules(side, zones):
+def load_rules(side, zones, conditions):
     rules = []
     for i, r in enumerate(side["rules"]):
         where = f"rule {i}"
@@ -68,7 +71,9 @@ def load_rules(side, zones):
             for (lo, hi), top in zip(box, MAX[2:]):
                 need(0 <= lo <= hi <= top, f"{where}: service out of range")
             services.append(box)
-        rules.append((r["permit"], sets, tuple(services)))
+        conds = r.get("if", [])
+        need(isinstance(conds, list) and all(type(c) is int and 0 <= c < conditions for c in conds), f"{where}: bad condition")
+        rules.append((r["permit"], sets, tuple(services), frozenset(conds)))
     return rules
 
 
@@ -87,7 +92,7 @@ def clip(rules, box):
     """Restrict an ordered rule list to a box, up to the first full match."""
     out = []
     ports = box[2:5]
-    for permit, sets, services in rules:
+    for permit, sets, services, conds in rules:
         new = []
         for s, d in zip(sets, SET_DIMS):
             c = clip_set(s, *box[d])
@@ -101,9 +106,9 @@ def clip(rules, box):
                 if all(a <= b for a, b in c):
                     keep.append(c)
             if keep:
-                rule = (permit, tuple(new), tuple(keep))
+                rule = (permit, tuple(new), tuple(keep), conds)
                 out.append(rule)
-                if all(s == (box[d],) for s, d in zip(rule[1], SET_DIMS)) and ports in rule[2]:
+                if not conds and all(s == (box[d],) for s, d in zip(rule[1], SET_DIMS)) and ports in rule[2]:
                     return out, True
     return out, False
 
@@ -118,7 +123,12 @@ def service_inside(s, many):
 
 def inside(r, o):
     """True only if every packet matched by r is matched by o."""
-    return all(set_inside(a, b) for a, b in zip(r[1], o[1])) and all(service_inside(s, o[2]) for s in r[2])
+    return o[3] <= r[3] and all(set_inside(a, b) for a, b in zip(r[1], o[1])) and all(service_inside(s, o[2]) for s in r[2])
+
+
+def settle(rules, cond, holds):
+    """Fix one condition: rules that need it are freed of it or dropped."""
+    return [(r[0], r[1], r[2], r[3] - {cond}) for r in rules if holds or cond not in r[3]]
 
 
 def leading_run(rules):
@@ -159,16 +169,18 @@ def equal_claim_holds(a, b):
 
 
 def check(proof):
-    need(proof.get("format") == "ruleparity/1", "unknown proof format")
+    need(proof.get("format") in ("ruleparity/1", "ruleparity/2"), "unknown proof format")
+    named = proof["conditions"] if proof["format"] == "ruleparity/2" else []
+    need(isinstance(named, list) and len({c["sha256"] for c in named}) == len(named), "bad list of conditions")
     zones = proof["zones"]
     need(type(zones) is int and zones >= 1, "bad zone count")
-    before, after = load_rules(proof["before"], zones), load_rules(proof["after"], zones)
+    before, after = load_rules(proof["before"], zones, len(named)), load_rules(proof["after"], zones, len(named))
     z = (0, zones - 1)
-    stack = [(tuple((0, m) for m in MAX) + (z, z), before, after)]
+    stack = [(tuple((0, m) for m in MAX) + (z, z), before, after, frozenset())]
     regions = steps = 0
     for step in proof["tree"].split(" "):
         need(stack, "steps left over after the last box")
-        box, ra, rb = stack.pop()
+        box, ra, rb, fixed = stack.pop()
         steps += 1
         a, full_a = clip(ra, box)
         b, full_b = clip(rb, box)
@@ -182,11 +194,16 @@ def check(proof):
                 regions += 1
             continue
         d, v = (int(x) for x in step.split(":"))
+        if d == 7:
+            need(0 <= v < len(named) and v not in fixed, f"step {steps}: bad condition")
+            for holds in (True, False):
+                stack.append((box, settle(a, v, holds), settle(b, v, holds), fixed | {v}))
+            continue
         need(0 <= d < 7, f"step {steps}: bad dimension")
         lo, hi = box[d]
         need(lo < v <= hi, f"step {steps}: cut is outside the box")
-        stack.append((box[:d] + ((v, hi),) + box[d + 1:], a, b))
-        stack.append((box[:d] + ((lo, v - 1),) + box[d + 1:], a, b))
+        stack.append((box[:d] + ((v, hi),) + box[d + 1:], a, b, fixed))
+        stack.append((box[:d] + ((lo, v - 1),) + box[d + 1:], a, b, fixed))
     need(not stack, "the proof ends before every box is settled")
     return steps, regions
 
@@ -213,6 +230,8 @@ def main():
         return 2
     print(f"VALID: {steps} steps checked.")
     print(f"The rule lists differ in {regions} regions." if regions else "The rule lists treat every packet the same.")
+    if proof.get("conditions"):
+        print(f"{len(proof['conditions'])} conditions, such as schedules or user groups, are taken to mean the same wherever they are written the same.")
     if gaps:
         print(f"Warning: {len(gaps)} items in the original files could not be modelled, so this is not a full proof about the firewalls.")
     return 1 if regions else 0
