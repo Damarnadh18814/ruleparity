@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; script-src 'sha256-Y1uXq1UrFVZf6yizYabHEITQAEitszWSU0B1noTH14U='; frame-src 'self'; connect-src https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com">
+<title>FortiGate configuration compare: see what a change allows or blocks | RuleParity</title>
+<meta name="description" content="Free browser tool. Compare two FortiGate configurations over every possible IPv4 packet and see what is newly allowed or blocked. Nothing is uploaded.">
+<link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RuleParity">
+<meta property="og:title" content="FortiGate configuration compare: see what a change allows or blocks">
+<meta property="og:description" content="Free browser tool. Compare two FortiGate configurations over every possible IPv4 packet and see what is newly allowed or blocked. Nothing is uploaded.">
+<meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "RuleParity", "url": "https://damarnadh18814.github.io/ruleparity/", "description": "Free browser tool. Compare two FortiGate configurations over every possible IPv4 packet and see what is newly allowed or blocked. Nothing is uploaded.", "applicationCategory": "SecurityApplication", "operatingSystem": "Any, in a web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body>
+<nav class="bar"><b><a href="./">RuleParity</a></b><a href="https://github.com/Damarnadh18814/ruleparity">GitHub</a></nav>
+<main>
+<h1>Compare what two FortiGate configurations allow</h1>
+<p class="lead">Add the configuration from before and after a change or a FortiOS upgrade. RuleParity works through every possible IPv4 packet and lists what is newly allowed or blocked, with the rules responsible.</p>
+<p class="note">This is a free early version. It has been tested on made-up configurations only, never on a real firewall. Do not use it as your only check.</p>
+<iframe src="check.html" title="RuleParity comparison tool" sandbox="allow-scripts allow-downloads"></iframe>
+<noscript><p>The tool needs JavaScript, because it runs in your browser and not on a server.</p></noscript>
+
+<h2>What comparing the text can miss</h2>
+<p>Two files can look different and still allow the same traffic. Two files can also look the same and behave differently, because defaults change between FortiOS versions. These guides cover three documented cases:</p>
+<ul>
+<li><a href="guides/allow-traffic-redirect.html">Traffic inside one interface stops after the upgrade</a> (7.4.10, 7.6.5, 8.0.0)</li>
+<li><a href="guides/policies-missing-after-upgrade.html">Local-in, DoS and central SNAT policies are missing after the upgrade</a> (7.4.6, 7.6.1)</li>
+<li><a href="guides/match-vip.html">Deny rules start blocking traffic to virtual IPs</a> (after 7.2.3)</li>
+</ul>
+
+<h2>What it compares</h2>
+<ul>
+<li>Permit and deny decisions for the first packet of IPv4 connections, by address, port, protocol and interface or zone.</li>
+<li>Rules that name a virtual IP, for the traffic it translates.</li>
+<li>Local-in, DoS, multicast, central SNAT, IPv6 and similar tables, entry by entry as written. A lost or changed entry is listed, and the result is then not shown as proven.</li>
+</ul>
+<p>It does not cover routing, inspection profiles or what address translation does to a connection. Rules that use user groups, schedules or domain names are listed as not proven.</p>
+
+<h2>Check the result yourself</h2>
+<p>Each comparison can be saved as a proof file. A <a href="ruleparity_check.py">separate checker</a> re-checks every step of it with nothing but standard Python. The <a href="https://github.com/Damarnadh18814/ruleparity/blob/main/PROOF_FORMAT.md">format is documented</a>.</p>
+<pre><code>python3 ruleparity_check.py ruleparity-proof.json</code></pre>
+<p>A valid proof is about the rules as they were read. It cannot show that the reader understood every line of your file, so unknown settings are listed.</p>
+
+<h2 id="privacy">Privacy</h2>
+<ul>
+<li>Your files are not uploaded. The tool runs in a closed frame that cannot make network requests, and the page around it cannot read what is inside.</li>
+<li>When a check finishes, this page fetches a tiny file from GitHub, which raises a public counter by one. Nothing about your files or the result is sent.</li>
+<li>GitHub hosts this site and sees your IP address, as any web host does. There are no cookies, adverts or analytics scripts.</li>
+<li>To work offline, <a href="check.html" download="ruleparity.html">download the tool as one file</a>. That copy makes no requests at all.</li>
+</ul>
+
+<h2>Report a problem</h2>
+<p>A wrong result matters most. <a href="https://github.com/Damarnadh18814/ruleparity/issues/new/choose">Open an issue on GitHub</a> with a few made-up lines that show it. Issues are public, so never post a real configuration.</p>
+
+</main>
+<footer><div><p>RuleParity is independent and not connected to Fortinet. FortiGate and FortiOS are trademarks of Fortinet, Inc. It comes without warranty. <a href="THIRD_PARTY.txt">Included software</a></p></div></footer>
+<script>"use strict";
+// The tool runs in a sandboxed frame. This page cannot read anything inside it.
+// It receives only the frame's height, where the result starts, and that a
+// check or the sample has finished.
+const frame = document.querySelector("iframe");
+const COUNT = "https://github.com/Damarnadh18814/ruleparity/releases/download/counter/";
+window.addEventListener("message", ({ source, data }) => {
+  if (source !== frame.contentWindow || typeof data !== "string") return;
+  const [kind, a, b] = data.split(" ");
+  const resize = (n) => { if (n > 0 && n < 100000) frame.style.height = n + "px"; };
+  if (kind === "ruleparity:height") resize(Number(a));
+  if (kind === "ruleparity:show" && Number(a) >= 0) {
+    resize(Number(b)); // first, or the page would grow after the scroll
+    window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + Number(a) });
+  }
+  // Fetching a tiny file raises its public download count by one.
+  const name = { "ruleparity:check": "check.txt", "ruleparity:sample": "sample.txt" }[kind];
+  if (name) fetch(COUNT + name, { mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" }).catch(() => {});
+});
+</script>
+</body>
+</html>

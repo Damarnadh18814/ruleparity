@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Local-in, DoS and central SNAT policies missing after FortiOS 7.4.6 or 7.6.1 upgrade | RuleParity</title>
+<meta name="description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Which tables are affected and how to find what was lost.">
+<link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/guides/policies-missing-after-upgrade.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RuleParity">
+<meta property="og:title" content="Local-in, DoS and central SNAT policies missing after FortiOS 7.4.6 or 7.6.1 upgrade">
+<meta property="og:description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Which tables are affected and how to find what was lost.">
+<meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/guides/policies-missing-after-upgrade.html">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="guide">
+<nav class="bar"><b><a href="../">RuleParity</a></b><a href="../">Open the free tool</a><a href="https://github.com/Damarnadh18814/ruleparity">GitHub</a></nav>
+<main>
+<h1>Policies are missing after an upgrade to FortiOS 7.4.6 or 7.6.1</h1>
+<p class="lead">Policies that name an interface belonging to an SD-WAN zone can be deleted, or left with empty values, by the upgrade. Fortinet says they must be recreated by hand.</p>
+<h2>Which policies</h2>
+<p>Fortinet lists these tables, when an entry uses an interface that is part of an SD-WAN zone:</p>
+<ul><li>local-in policy</li><li>DoS policy</li><li>interface policy</li><li>multicast policy</li><li>TTL policy</li><li>central SNAT map</li></ul>
+<p>The same article says virtual IPs set to such an interface stay as they are.</p>
+<h2>Find what was lost</h2>
+<ol>
+<li>Save a full backup before the upgrade and another one after it.</li>
+<li>Compare the two files. RuleParity compares each of these tables entry by entry and lists entries that are missing or changed.</li>
+<li>Recreate each lost entry and choose the SD-WAN zone instead of the single interface.</li>
+<li>List the lines the upgrade could not read:
+<pre><code>diagnose debug config-error-log read</code></pre></li>
+</ol>
+<p>A missing local-in policy deserves attention first. It controls who can reach the firewall itself.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://community.fortinet.com/fortigate-3/troubleshooting-tip-local-in-central-snat-dos-policies-etc-are-missing-after-upgrade-to-fortios-v7-4-6-or-v7-6-1-195327">Fortinet: policies are missing after the upgrade to 7.4.6 or 7.6.1</a></li>
+<li><a href="https://community.fortinet.com/fortigate-3/technical-tip-configuration-is-partially-lost-after-upgrade-99138">Fortinet: configuration is partially lost after upgrade</a></li>
+</ul>
+<p><a href="../">Compare two FortiGate configurations</a>. It is free and runs in your browser.</p>
+</main>
+<footer><div><p>RuleParity is independent and not connected to Fortinet. FortiGate and FortiOS are trademarks of Fortinet, Inc. It comes without warranty. <a href="../THIRD_PARTY.txt">Included software</a></p></div></footer>
+
+</body>
+</html>

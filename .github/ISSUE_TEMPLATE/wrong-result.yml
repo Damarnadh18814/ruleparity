@@ -1,0 +1,17 @@
+name: Wrong or unexpected result
+description: The tool shows a difference that is not real, or misses one
+body:
+  - type: markdown
+    attributes:
+      value: "**This issue is public. Never paste a real configuration.** Use a few made-up lines that show the problem."
+  - type: textarea
+    id: lines
+    attributes: {label: Made-up lines before and after, render: text}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What you expected, and what the tool showed}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: FortiOS versions}

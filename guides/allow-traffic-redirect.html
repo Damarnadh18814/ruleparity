@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>FortiOS 7.4.10, 7.6.5, 8.0.0: LAN traffic blocked after upgrade (allow-traffic-redirect) | RuleParity</title>
+<meta name="description" content="The default of allow-traffic-redirect changed to disable. Traffic that enters and leaves a FortiGate on the same interface now needs a policy. How to check before you upgrade.">
+<link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/guides/allow-traffic-redirect.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RuleParity">
+<meta property="og:title" content="FortiOS 7.4.10, 7.6.5, 8.0.0: LAN traffic blocked after upgrade (allow-traffic-redirect)">
+<meta property="og:description" content="The default of allow-traffic-redirect changed to disable. Traffic that enters and leaves a FortiGate on the same interface now needs a policy. How to check before you upgrade.">
+<meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/guides/allow-traffic-redirect.html">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="guide">
+<nav class="bar"><b><a href="../">RuleParity</a></b><a href="../">Open the free tool</a><a href="https://github.com/Damarnadh18814/ruleparity">GitHub</a></nav>
+<main>
+<h1>Traffic inside one interface stops after a FortiOS upgrade</h1>
+<p class="lead">From FortiOS 7.4.10, 7.6.5 and 8.0.0, traffic that enters and leaves on the same interface needs a firewall policy. Before, it passed without one by default.</p>
+<h2>What changed</h2>
+<p>Fortinet changed the default of <code>allow-traffic-redirect</code> and <code>ipv6-allow-traffic-redirect</code> from enable to disable. The release notes add that the upgrade sets both to disable even if they were enabled before.</p>
+<h2>Who is affected</h2>
+<p>Networks where the FortiGate sends traffic back out of the interface it came in on. A common case is a second router on the LAN, reached through a static route on the FortiGate. In a <a href="https://community.fortinet.com/support-forum-92/connectivity-issues-with-fortigate-firmware-v7-4-12-229896">Fortinet community thread</a>, an administrator lost internal services after moving a 100F from 7.2.13 to 7.4.12, and turning this setting back on fixed it.</p>
+<h2>Before you upgrade</h2>
+<ol>
+<li>See whether the setting is on now:
+<pre><code>show full-configuration system global | grep allow-traffic-redirect</code></pre></li>
+<li>Look for routes whose gateway sits on the same interface as the networks that use them.</li>
+<li>For each of those, add a policy from the interface to itself that permits the traffic you need.</li>
+</ol>
+<p>If you cannot add the policies in time, the release notes say the setting can be enabled by hand after the upgrade. Traffic then passes by routing alone, without a policy:</p>
+<pre><code>config system global
+    set allow-traffic-redirect enable
+end</code></pre>
+<h2>What RuleParity shows</h2>
+<p>It reads the FortiOS version and this setting from both files. If the behaviour differs, it says so and does not report the two as proven the same, even when every rule is identical.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.fortinet.com/document/fortigate/7.4.10/fortios-release-notes/230510/changes-in-default-behavior">FortiOS 7.4.10 release notes, changes in default behavior</a></li>
+<li><a href="https://docs.fortinet.com/document/fortigate/7.6.5/fortios-release-notes/230510/changes-in-default-behavior">FortiOS 7.6.5 release notes, changes in default behavior</a></li>
+<li><a href="https://docs.fortinet.com/document/fortigate/8.0.0/fortios-release-notes/230510/changes-in-default-behavior">FortiOS 8.0.0 release notes, changes in default behavior</a></li>
+</ul>
+<p><a href="../">Compare two FortiGate configurations</a>. It is free and runs in your browser.</p>
+</main>
+<footer><div><p>RuleParity is independent and not connected to Fortinet. FortiGate and FortiOS are trademarks of Fortinet, Inc. It comes without warranty. <a href="../THIRD_PARTY.txt">Included software</a></p></div></footer>
+
+</body>
+</html>

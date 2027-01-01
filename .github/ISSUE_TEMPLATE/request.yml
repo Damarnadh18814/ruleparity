@@ -1,0 +1,7 @@
+name: Missing feature or firewall type
+description: Tell us what stops you from using the tool
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What do you need to compare?, description: "This issue is public. Do not include company or network details."}
+    validations: {required: true}

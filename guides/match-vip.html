@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>FortiGate match-vip default: why identical deny rules block VIP traffic after an upgrade | RuleParity</title>
+<meta name="description" content="After FortiOS 7.2.3, deny rules match virtual IP traffic by default. The same rules can therefore block published services after an upgrade.">
+<link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/guides/match-vip.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RuleParity">
+<meta property="og:title" content="FortiGate match-vip default: why identical deny rules block VIP traffic after an upgrade">
+<meta property="og:description" content="After FortiOS 7.2.3, deny rules match virtual IP traffic by default. The same rules can therefore block published services after an upgrade.">
+<meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/guides/match-vip.html">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="guide">
+<nav class="bar"><b><a href="../">RuleParity</a></b><a href="../">Open the free tool</a><a href="https://github.com/Damarnadh18814/ruleparity">GitHub</a></nav>
+<main>
+<h1>Identical deny rules can block more after an upgrade</h1>
+<p class="lead">After FortiOS 7.2.3, a deny rule also matches traffic to virtual IPs by default. On older versions it does not. The same rule text can therefore behave differently.</p>
+<h2>What changed</h2>
+<p>A FortiGate translates the destination before it looks for a rule. Older versions then skip any rule that does not name the virtual IP, including a deny rule with the destination <code>all</code>. The option <code>match-vip</code> makes a deny rule match anyway. Fortinet describes it as disabled by default until 7.2.3 and enabled by default after that.</p>
+<h2>An example</h2>
+<p>With these two rules, a partner at 198.51.100.0/24 can reach the published web server on 7.2.2. On 7.4.4, rule 1 blocks it.</p>
+<pre><code>edit 1
+    set srcintf "wan1"
+    set dstintf "dmz"
+    set srcaddr "blocked-partner"
+    set dstaddr "all"
+    set schedule "always"
+    set service "ALL"
+next
+edit 2
+    set srcintf "wan1"
+    set dstintf "dmz"
+    set action accept
+    set srcaddr "all"
+    set dstaddr "web-public"
+    set schedule "always"
+    set service "HTTPS"
+next</code></pre>
+<p>The newer behaviour is often what the author of rule 1 wanted. But it is a change, and it can cut off a service that worked before.</p>
+<h2>Check your rules</h2>
+<ol>
+<li>Find deny rules that sit above a rule naming a virtual IP.</li>
+<li>Show the setting with its default, here for rule 1:
+<pre><code>show full-configuration firewall policy 1</code></pre></li>
+<li>Set <code>match-vip</code> yourself in each of those rules, so an upgrade cannot change it.</li>
+</ol>
+<p>Fortinet&rsquo;s own pages differ on version 7.2.3 itself, so check that version on the device.</p>
+<h2>What RuleParity shows</h2>
+<p>It applies the default that belongs to the FortiOS version in each file. For the example above it reports the partner&rsquo;s HTTPS traffic as newly blocked. This follows Fortinet&rsquo;s documentation and has not been tested on a device.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://community.fortinet.com/fortigate-3/troubleshooting-tip-vip-traffic-not-matching-the-firewall-policy-with-an-all-destination-140780">Fortinet: virtual IP traffic does not match a rule with the destination &ldquo;all&rdquo;</a></li>
+<li><a href="https://community.fortinet.com/fortigate-3/technical-tip-deny-policy-for-virtual-ip-firewall-policy-94794">Fortinet: deny rules for virtual IPs</a></li>
+</ul>
+<p><a href="../">Compare two FortiGate configurations</a>. It is free and runs in your browser.</p>
+</main>
+<footer><div><p>RuleParity is independent and not connected to Fortinet. FortiGate and FortiOS are trademarks of Fortinet, Inc. It comes without warranty. <a href="../THIRD_PARTY.txt">Included software</a></p></div></footer>
+
+</body>
+</html>
