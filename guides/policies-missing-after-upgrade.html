@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Local-in, DoS and central SNAT policies missing after FortiOS 7.4.6 or 7.6.1 upgrade | RuleParity</title>
-<meta name="description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Which tables are affected and how to find what was lost.">
+<meta name="description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Fixed in 7.4.8 and 7.6.3, but lost policies do not come back. Which tables are affected and how to find what was lost.">
 <link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/guides/policies-missing-after-upgrade.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RuleParity">
 <meta property="og:title" content="Local-in, DoS and central SNAT policies missing after FortiOS 7.4.6 or 7.6.1 upgrade">
-<meta property="og:description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Which tables are affected and how to find what was lost.">
+<meta property="og:description" content="Policies that use an SD-WAN member interface can be deleted or emptied by the upgrade. Fixed in 7.4.8 and 7.6.3, but lost policies do not come back. Which tables are affected and how to find what was lost.">
 <meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/guides/policies-missing-after-upgrade.html">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -20,10 +20,13 @@
 <main>
 <h1>Policies are missing after an upgrade to FortiOS 7.4.6 or 7.6.1</h1>
 <p class="lead">Policies that name an interface belonging to an SD-WAN zone can be deleted, or left with empty values, by the upgrade. Fortinet says they must be recreated by hand.</p>
+<h2>Fixed in 7.4.8 and 7.6.3</h2>
+<p>Fortinet lists the problem as resolved in FortiOS 7.4.8 and 7.6.3. The fix does not bring back what an earlier upgrade removed. If your upgrade path went through 7.4.6, 7.4.7, 7.6.1 or 7.6.2, check whether policies were lost, and recreate them. The release notes say that an upgrade straight to the fixed version leaves the policies untouched, but advise against skipping steps of the upgrade path.</p>
 <h2>Which policies</h2>
 <p>Fortinet lists these tables, when an entry uses an interface that is part of an SD-WAN zone:</p>
 <ul><li>local-in policy</li><li>DoS policy</li><li>interface policy</li><li>multicast policy</li><li>TTL policy</li><li>central SNAT map</li></ul>
-<p>The same article says virtual IPs set to such an interface stay as they are.</p>
+<p>The 7.4.13 release notes name only local-in policies.</p>
+<p>Fortinet’s article also says virtual IPs set to such an interface stay as they are.</p>
 <h2>Find what was lost</h2>
 <ol>
 <li>Save a full backup before the upgrade and another one after it.</li>
@@ -35,6 +38,8 @@
 <p>A missing local-in policy deserves attention first. It controls who can reach the firewall itself.</p>
 <h2>Sources</h2>
 <ul>
+<li><a href="https://docs.fortinet.com/document/fortigate/7.4.13/fortios-release-notes/925230/policies-that-use-an-interface-show-missing-or-empty-values-after-an-upgrade">FortiOS 7.4.13 release notes: resolved in 7.4.8</a></li>
+<li><a href="https://docs.fortinet.com/document/fortigate/7.6.8/fortios-release-notes/925230/policies-that-use-an-interface-show-missing-or-empty-values-after-an-upgrade">FortiOS 7.6.8 release notes: resolved in 7.6.3</a></li>
 <li><a href="https://community.fortinet.com/fortigate-3/troubleshooting-tip-local-in-central-snat-dos-policies-etc-are-missing-after-upgrade-to-fortios-v7-4-6-or-v7-6-1-195327">Fortinet: policies are missing after the upgrade to 7.4.6 or 7.6.1</a></li>
 <li><a href="https://community.fortinet.com/fortigate-3/technical-tip-configuration-is-partially-lost-after-upgrade-99138">Fortinet: configuration is partially lost after upgrade</a></li>
 </ul>

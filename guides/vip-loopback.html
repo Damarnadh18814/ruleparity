@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>FortiOS 7.4.8: virtual IP on a loopback interface stops passing traffic after upgrade | RuleParity</title>
+<meta name="description" content="After an upgrade from FortiOS 7.4.5, 7.4.6 or 7.4.7 to 7.4.8 or later, a VIP that uses a loopback address may need two policies. How to find and fix it.">
+<link rel="canonical" href="https://damarnadh18814.github.io/ruleparity/guides/vip-loopback.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RuleParity">
+<meta property="og:title" content="FortiOS 7.4.8: virtual IP on a loopback interface stops passing traffic after upgrade">
+<meta property="og:description" content="After an upgrade from FortiOS 7.4.5, 7.4.6 or 7.4.7 to 7.4.8 or later, a VIP that uses a loopback address may need two policies. How to find and fix it.">
+<meta property="og:url" content="https://damarnadh18814.github.io/ruleparity/guides/vip-loopback.html">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="guide">
+<nav class="bar"><b><a href="../">RuleParity</a></b><a href="../">Open the free tool</a><a href="https://github.com/Damarnadh18814/ruleparity">GitHub</a></nav>
+<main>
+<h1>A virtual IP on a loopback interface stops working after FortiOS 7.4.8</h1>
+<p class="lead">From FortiOS 7.4.8, traffic to a virtual IP that uses the address of a loopback interface needs two policies. The rules in the file do not change, but the traffic can stop.</p>
+<h2>Who is affected</h2>
+<p>Fortinet’s release notes describe upgrades from 7.4.5, 7.4.6 or 7.4.7 to 7.4.8 or later. Both of these must be true:</p>
+<ul>
+<li>The external IP of the virtual IP is the address of a loopback interface.</li>
+<li>The virtual IP has <code>extintf</code> set to <code>any</code>.</li>
+</ul>
+<h2>What to add</h2>
+<ol>
+<li>A policy from the external interface, for example <code>wan1</code>, to the loopback interface.</li>
+<li>A policy from the loopback interface to the interface of the real server. Fortinet’s example names the virtual IP as the destination here.</li>
+</ol>
+<p>Fortinet’s example opens the first policy for all sources and services. Limit both policies to what you need.</p>
+<h2>Find it before you upgrade</h2>
+<p>List the loopback addresses and compare them with the external IPs of your virtual IPs:</p>
+<pre><code>show system interface | grep -f loopback
+show firewall vip | grep extip</code></pre>
+<h2>What RuleParity shows</h2>
+<p>If the two files are from versions on different sides of this change, it names the virtual IPs concerned and asks you to check them. Include the <code>config system interface</code> section in both files. Without it, the tool cannot tell which addresses belong to a loopback interface.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.fortinet.com/document/fortigate/7.4.13/fortios-release-notes/659583/loopback-based-vips-cannot-pass-traffic-after-upgrade">FortiOS 7.4.13 release notes: loopback-based VIPs cannot pass traffic after upgrade</a></li>
+<li><a href="https://community.fortinet.com/fortigate-3/technical-tip-how-to-configure-vip-with-loopback-on-fortios-v7-4-8-216930">Fortinet: how to configure a VIP with loopback on FortiOS 7.4.8</a></li>
+</ul>
+<p><a href="../">Compare two FortiGate configurations</a>. It is free and runs in your browser.</p>
+</main>
+<footer><div><p>RuleParity is independent and not connected to Fortinet. FortiGate and FortiOS are trademarks of Fortinet, Inc. It comes without warranty. <a href="../THIRD_PARTY.txt">Included software</a></p></div></footer>
+
+</body>
+</html>
